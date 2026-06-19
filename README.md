@@ -1,2 +1,3 @@
-# optimizing-pinns-cfd
-Accelerating PINNs for Computational Fluid Dynamics using JAX, custom architectures, and spatial domain decomposition.
+# Parallelization and Optimization of Physics-Informed Neural Networks for Computationally Intensive Fluid Mechanics Problems
+
+Under cunstruction...
