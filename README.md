@@ -1,8 +1,10 @@
 # Parallelization and Optimization of Physics-Informed Neural Networks for Computational Fluid Dynamics Problems
 
-![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-EE4C2C.svg?style=for-the-badge&logo=pytorch)
-![JAX](https://img.shields.io/badge/JAX-Flax-blue.svg?style=for-the-badge&logo=jupyter)
-![CUDA](https://img.shields.io/badge/CUDA-12+-76B900.svg?style=for-the-badge&logo=nvidia)
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-EE4C2C?logo=pytorch&logoColor=white)
+![JAX](https://img.shields.io/badge/JAX-Latest-orange)
+![Flax](https://img.shields.io/badge/Flax-Latest-7A3E9D)
+![CUDA](https://img.shields.io/badge/CUDA-12%2B-76B900?logo=nvidia&logoColor=white)
 
 **Diploma Thesis** | Nikolas Spyropoulos, June 2026
 
@@ -24,7 +26,7 @@ By addressing fundamental hardware bottlenecks, implementing novel mathematical 
 
 The thesis investigates the 2D cylinder flow problem using two complementary ecosystems: **PyTorch** and **JAX**. 
 
-*Methodology Note: All benchmarking comparisons (Time, Memory, Accuracy) utilize the exact same hyperparameter set ($\mathcal{H}_0$) across the baseline, PyTorch variants, and JAX implementation to ensure strict parity.*
+*Methodology Note: All benchmarking comparisons (Time, Memory, Accuracy) utilize the exact same hyperparameter set (`H0`) across the baseline, PyTorch variants, and JAX implementation to ensure strict parity.*
 
 ### 1. JAX Implementation (Monolithic AOT Compilation)
 By utilizing XLA compilation to eliminate Python interpreter overhead entirely:
@@ -101,8 +103,8 @@ optimizing-pinns-cfd/
 ### 1. PyTorch (CUDA Graphs) - *Recommended for PyTorch users*
 ```bash
 cd pytorch
-conda env create -f environment.yml
-conda activate pinns-env
+conda env create -f environment-pytorch.yml
+conda activate pytorch_pinns
 
 python3 torch_train.py --name "torch_graphs" --mode graph --epochs 35000 --iters 1000
 ```
@@ -110,8 +112,8 @@ python3 torch_train.py --name "torch_graphs" --mode graph --epochs 35000 --iters
 ### 2. JAX (Monolithic Compilation) - *Maximum Performance*
 ```bash
 cd jax
-conda env create -f environment.yml
-conda activate pinns-jax
+conda env create -f environment-jax.yml
+conda activate jax_pinns
 
 # Run a baseline Two-Headed phiPINN
 python3 pinns_train.py --name "th_phi" --mode "phi" --two_headed
