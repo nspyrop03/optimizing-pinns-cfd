@@ -1,17 +1,15 @@
 # Main code taken from: https://github.com/giorgozzzz/Application-of-Physics-Informed-Neural-Networks-PINNs-in-Transport-Phenomena/
 
 import os
-from datetime import datetime
+import nvtx
 import torch
-import torch.nn as nn
-from torch import optim
-import matplotlib.pyplot as plt
+import argparse
 import numpy as np
 import pandas as pd
-import time
+import torch.nn as nn
+import matplotlib.pyplot as plt
 
-# import nvtx
-import argparse
+from datetime import datetime
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
@@ -168,10 +166,12 @@ class obstacle_flow(nn.Module):
     # Total loss function
     def total_loss(self, x_domain, y_domain, inlet_bound_data, outlet_bound_data, wall1_bound_data, wall2_bound_data,
                    obst_wall_data):
-        with torch.cuda.nvtx.range("pde_loss"):
+        # with torch.cuda.nvtx.range("pde_loss"):
+        with nvtx.annotate("pde_loss", color="orange"):
             nav_stokes_x_loss, nav_stokes_y_loss, cont_loss, _, _, _ = self.pde_loss(x_domain, y_domain)
         
-        with torch.cuda.nvtx.range("rest_loss"):
+        # with torch.cuda.nvtx.range("rest_loss"):
+        with nvtx.annotate("rest_loss", color="yellow"):
             inlet_bound_loss, _ = self.inlet_bound_loss(inlet_bound_data)
             outlet_bound_loss, _ = self.outlet_bound_loss(outlet_bound_data)
             wall1_bound_loss, _ = self.wall_bound_loss(wall1_bound_data)
@@ -548,98 +548,106 @@ if __name__ == "__main__":
 
     def closure():
         optimizer_lbfgs.zero_grad()
-        with torch.cuda.nvtx.range("loss_lbfgs"):
+        # with torch.cuda.nvtx.range("loss_lbfgs"):
+        with nvtx.annotate("loss_lbfgs"):
             loss, _ = model.total_loss(x_domain, y_domain, inlet_bound_data, outlet_bound_data, wall1_bound_data,
                                     wall2_bound_data, obst_wall_data)
-        with torch.cuda.nvtx.range("backward_lbfgs"):
+        # with torch.cuda.nvtx.range("backward_lbfgs"):
+        with nvtx.annotate("backward_lbfgs"):
             loss.backward()
         return loss
 
 
     with cuda_timer("Adam Training"):
         torch.cuda.synchronize() 
-        torch.cuda.nvtx.range_push("adam_training")
+        # torch.cuda.nvtx.range_push("adam_tkraining")
 
-        for epoch in range(epochs):
-            with torch.cuda.nvtx.range("total_loss"):
-                loss, non_w_loss = model.total_loss(x_domain, y_domain, inlet_bound_data, outlet_bound_data, wall1_bound_data,
-                                                    wall2_bound_data, obst_wall_data)
-            loss_history = np.append(loss_history, loss.detach().cpu().numpy())
+        with nvtx.annotate("adam_training"):
+            for epoch in range(epochs):
+                with nvtx.annotate("epoch", color="cyan"):
+                    # with torch.cuda.nvtx.range("total_loss"):
+                    with nvtx.annotate("total_loss", color="rapids"):
+                        loss, non_w_loss = model.total_loss(x_domain, y_domain, inlet_bound_data, outlet_bound_data, wall1_bound_data,
+                                                            wall2_bound_data, obst_wall_data)
+                    loss_history = np.append(loss_history, loss.detach().cpu().numpy())
 
-            adam_w_history.append(loss.item())
-            adam_nw_history.append(non_w_loss.item())
+                    adam_w_history.append(loss.item())
+                    adam_nw_history.append(non_w_loss.item())
 
-            optimizer_nn.zero_grad()
-            opt_w_navierx.zero_grad()
-            opt_w_naviery.zero_grad()
-            opt_w_cont.zero_grad()
-            opt_w_inlet.zero_grad()
-            opt_w_outlet.zero_grad()
-            opt_w_wall1.zero_grad()
-            opt_w_wall2.zero_grad()
-            opt_w_wall3.zero_grad()
+                    optimizer_nn.zero_grad()
+                    opt_w_navierx.zero_grad()
+                    opt_w_naviery.zero_grad()
+                    opt_w_cont.zero_grad()
+                    opt_w_inlet.zero_grad()
+                    opt_w_outlet.zero_grad()
+                    opt_w_wall1.zero_grad()
+                    opt_w_wall2.zero_grad()
+                    opt_w_wall3.zero_grad()
 
-            with torch.cuda.nvtx.range("backward_loss"):
-                loss.backward()  # Computes Loss gradient w.r.t. all NN parameters with backpropagation
+                    # with torch.cuda.nvtx.range("backward_loss"):
+                    with nvtx.annotate("backward_loss", color="red"):
+                        loss.backward()  # Computes Loss gradient w.r.t. all NN parameters with backpropagation
 
-            with torch.cuda.nvtx.range("step_adam"):
-                optimizer_nn.step()  # Update NN weights and biases
 
-            # Update loss balancing weights with the condition that loss is decreasing
-            if loss_history[-1] < loss_history[-2] and loss_history[-2] < loss_history[-3] and loss_history[-1] < \
-                        loss_history[-10]:
-                    # Dynamic Weighting
-                    opt_w_navierx.step()
-                    opt_w_naviery.step()
-                    opt_w_cont.step()
-                    opt_w_inlet.step()
-                    opt_w_outlet.step()
-                    opt_w_wall1.step()
-                    opt_w_wall2.step()
-                    opt_w_wall3.step()
+                    # with torch.cuda.nvtx.range("step_adam"):
+                    with nvtx.annotate("step_adam", color="green"):
+                        optimizer_nn.step()  # Update NN weights and biases
 
-                    weight_epochs = np.append(weight_epochs, epoch)
-                    w_navierx_history.append(model.w_navierx.item())
-                    w_naviery_history.append(model.w_naviery.item())
-                    w_cont_history.append(model.w_cont.item())
-                    w_inlet_history.append(model.w_inlet.item())
-                    w_outlet_history.append(model.w_outlet.item())
-                    w_wall1_history.append(model.w_wall1.item())
-                    w_wall2_history.append(model.w_wall2.item())
-                    w_wall3_history.append(model.w_wall3.item())
+                    # Update loss balancing weights with the condition that loss is decreasing
+                    if loss_history[-1] < loss_history[-2] and loss_history[-2] < loss_history[-3] and loss_history[-1] < \
+                                loss_history[-10]:
+                            # Dynamic Weighting
+                            opt_w_navierx.step()
+                            opt_w_naviery.step()
+                            opt_w_cont.step()
+                            opt_w_inlet.step()
+                            opt_w_outlet.step()
+                            opt_w_wall1.step()
+                            opt_w_wall2.step()
+                            opt_w_wall3.step()
 
-            if (epoch+1)%1000 == 0:
-                    print(f'Adam iteration {epoch+1}: Non weighted loss = {non_w_loss.item()}, Weighted loss = {loss.item()}')
+                            weight_epochs = np.append(weight_epochs, epoch)
+                            w_navierx_history.append(model.w_navierx.item())
+                            w_naviery_history.append(model.w_naviery.item())
+                            w_cont_history.append(model.w_cont.item())
+                            w_inlet_history.append(model.w_inlet.item())
+                            w_outlet_history.append(model.w_outlet.item())
+                            w_wall1_history.append(model.w_wall1.item())
+                            w_wall2_history.append(model.w_wall2.item())
+                            w_wall3_history.append(model.w_wall3.item())
 
-            # RAR-D implimentation: New training points are sampled and added
-            if epoch % RARD_FREQUENCY == 0 and epoch != 0:
-                # New points are sampled
-                x_new, y_new = sample_points(model, RARD_DOM_POINTS, H, L, R, 2, 0)
-                wall1_new = sample_bound_points(model, 7, 1.0)
-                wall2_new = sample_bound_points(model, 7, 0.0)
-                inlet_new = sample_inlet_points(model, 10)
-                outlet_new = sample_outlet_points(model, 10)
+                    if (epoch+1)%1000 == 0:
+                            print(f'Adam iteration {epoch+1}: Non weighted loss = {non_w_loss.item()}, Weighted loss = {loss.item()}')
 
-                # Plot for visualization of new points sampled
-                plt.figure(figsize=(10, 10 / 3))
-                plt.scatter(x_domain.detach().cpu().numpy(), y_domain.detach().cpu().numpy(), s=0.4)
-                plt.scatter(x_new.detach().cpu().numpy(), y_new.detach().cpu().numpy(), color='red', s=0.6)
-                plt.scatter(x_obst.detach().cpu().numpy(), y_obst.detach().cpu().numpy(), s=1)
-                plt.scatter(wall1_new[:, 0].detach().cpu().numpy(), wall1_new[:, 1].detach().cpu().numpy(), color='red', s=0.8)
-                plt.scatter(wall2_new[:, 0].detach().cpu().numpy(), wall2_new[:, 1].detach().cpu().numpy(), color='red', s=0.8)
-                plt.scatter(inlet_new[:, 0].detach().cpu().numpy(), inlet_new[:, 1].detach().cpu().numpy(), color='red', s=0.8)
-                plt.savefig(f"{save_dir}/rard_plot_{epoch}.png")
+                    # RAR-D implimentation: New training points are sampled and added
+                    if epoch % RARD_FREQUENCY == 0 and epoch != 0:
+                        # New points are sampled
+                        x_new, y_new = sample_points(model, RARD_DOM_POINTS, H, L, R, 2, 0)
+                        wall1_new = sample_bound_points(model, 7, 1.0)
+                        wall2_new = sample_bound_points(model, 7, 0.0)
+                        inlet_new = sample_inlet_points(model, 10)
+                        outlet_new = sample_outlet_points(model, 10)
 
-                # New points are added to the dataset
-                x_domain = torch.cat((x_domain, x_new), dim=0)
-                y_domain = torch.cat((y_domain, y_new), dim=0)
-                wall1_bound_data = torch.cat((wall1_bound_data, wall1_new), dim=0)
-                wall2_bound_data = torch.cat((wall2_bound_data, wall2_new), dim=0)
-                inlet_bound_data = torch.cat((inlet_bound_data, inlet_new), dim=0)
-                outlet_bound_data = torch.cat((outlet_bound_data, outlet_new), dim=0)
+                        # Plot for visualization of new points sampled
+                        plt.figure(figsize=(10, 10 / 3))
+                        plt.scatter(x_domain.detach().cpu().numpy(), y_domain.detach().cpu().numpy(), s=0.4)
+                        plt.scatter(x_new.detach().cpu().numpy(), y_new.detach().cpu().numpy(), color='red', s=0.6)
+                        plt.scatter(x_obst.detach().cpu().numpy(), y_obst.detach().cpu().numpy(), s=1)
+                        plt.scatter(wall1_new[:, 0].detach().cpu().numpy(), wall1_new[:, 1].detach().cpu().numpy(), color='red', s=0.8)
+                        plt.scatter(wall2_new[:, 0].detach().cpu().numpy(), wall2_new[:, 1].detach().cpu().numpy(), color='red', s=0.8)
+                        plt.scatter(inlet_new[:, 0].detach().cpu().numpy(), inlet_new[:, 1].detach().cpu().numpy(), color='red', s=0.8)
+                        plt.savefig(f"{save_dir}/rard_plot_{epoch}.png")
+
+                        # New points are added to the dataset
+                        x_domain = torch.cat((x_domain, x_new), dim=0)
+                        y_domain = torch.cat((y_domain, y_new), dim=0)
+                        wall1_bound_data = torch.cat((wall1_bound_data, wall1_new), dim=0)
+                        wall2_bound_data = torch.cat((wall2_bound_data, wall2_new), dim=0)
+                        inlet_bound_data = torch.cat((inlet_bound_data, inlet_new), dim=0)
+                        outlet_bound_data = torch.cat((outlet_bound_data, outlet_new), dim=0)
 
         torch.cuda.synchronize()
-        torch.cuda.nvtx.range_pop()
+        # torch.cuda.nvtx.range_pop()
 
     if not args.nsys:
         print("Adam checkpoint...")
@@ -659,24 +667,26 @@ if __name__ == "__main__":
 
     with cuda_timer("LBFGS Training"):
         torch.cuda.synchronize()
-        torch.cuda.nvtx.range_push("lbfgs_train")
+        # torch.cuda.nvtx.range_push("lbfgs_train")
 
-        for iteration in range(LBFGS_iterations):
-            with torch.cuda.nvtx.range("step_lbfgs"):
-                optimizer_lbfgs.step(closure)
+        with nvtx.annotate("lbfgs_train"):
+            for iteration in range(LBFGS_iterations):
+                # with torch.cuda.nvtx.range("step_lbfgs"):
+                with nvtx.annotate("step_lbfgs"):
+                    optimizer_lbfgs.step(closure)
 
-            loss, non_w_loss = model.total_loss(x_domain, y_domain, inlet_bound_data, outlet_bound_data, wall1_bound_data,
-                                                wall2_bound_data, obst_wall_data)
-            loss_history = np.append(loss_history, loss.detach().cpu().numpy())
+                loss, non_w_loss = model.total_loss(x_domain, y_domain, inlet_bound_data, outlet_bound_data, wall1_bound_data,
+                                                    wall2_bound_data, obst_wall_data)
+                loss_history = np.append(loss_history, loss.detach().cpu().numpy())
 
-            lbfgs_w_history.append(loss.item())
-            lbfgs_nw_history.append(non_w_loss.item())
+                lbfgs_w_history.append(loss.item())
+                lbfgs_nw_history.append(non_w_loss.item())
 
-            if (iteration+1) % 100 == 0:
-                print(f"LBFGS iteration {iteration+1}: Non weighted Loss = {non_w_loss.item()}, Weighted Loss= {loss.item()}")
+                if (iteration+1) % 100 == 0:
+                    print(f"LBFGS iteration {iteration+1}: Non weighted Loss = {non_w_loss.item()}, Weighted Loss= {loss.item()}")
                 
         torch.cuda.synchronize()
-        torch.cuda.nvtx.range_pop()
+        # torch.cuda.nvtx.range_pop()
 
 
     peak_vram_bytes = torch.cuda.max_memory_allocated(device)
