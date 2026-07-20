@@ -8,7 +8,7 @@ Moving beyond the eager execution constraints of PyTorch, this implementation le
 
 ## 📂 Directory Structure
 
-* **`pinns_train.py`**: The unified JAX training script. Houses the baseline JAX PINN and all alternative mathematical architectures (`xyPINN`, `phiPINN`, `Two-headed`, `tfcPINN`).
+* **`pinns_train.py`**: The unified JAX training script. Houses the baseline JAX PINN and all alternative mathematical architectures (`xyPINN`, `phiPINN`, `Two-headed phiPINN`, `tfcPINN`).
 * **`generic_train.py`**: The Domain Decomposition framework. Utilizes `flax.nnx` for decoupled state management, allowing the simultaneous, isolated training of multiple sub-networks for `XPINN` and `FBPINN` topologies.
 
 ---
@@ -34,7 +34,7 @@ python3 generic_train.py --name "jax_xpinn_2" --subdomains ../configurations/sub
 
 ## ⚡ Performance Highlights (Baseline PINN)
 
-The monolithic JAX implementation (`jax-baseline`) provided massive computational gains over the original PyTorch baseline while maintaining identical physical accuracy:
+The monolithic JAX implementation (`jax-h0`) provided massive computational gains over the original PyTorch baseline while maintaining identical physical accuracy:
 
 * ⏱️ **Accelerated Training Time:** Reduced by over 70%, dropping from 44.38 minutes to **13.23 minutes**.
 * 📉 **Drastic Memory Optimization:** Peak VRAM consumption dropped from 6.03 GB to **2.07 GB**.

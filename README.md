@@ -1,4 +1,4 @@
-# Parallelization and Optimization of Physics-Informed Neural Networks for Computational Fluid Dynamics Problems
+# Parallelization and Optimization of Physics-Informed Neural Networks for Computational Fluid Mechanics Problems
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-EE4C2C?logo=pytorch&logoColor=white)
@@ -6,11 +6,13 @@
 ![Flax](https://img.shields.io/badge/Flax-Latest-7A3E9D)
 ![CUDA](https://img.shields.io/badge/CUDA-12%2B-76B900?logo=nvidia&logoColor=white)
 
-**Diploma Thesis** | Nikolas Spyropoulos, June 2026
+**Diploma Thesis** | School of Electrical and Computer Engineering, NTUA | Nikolas Spyropoulos, July 2026
 
-This repository contains the complete research, implementation, and benchmarking suite from my diploma thesis focused on **accelerating the training of Physics-Informed Neural Networks (PINNs)** for Computational Fluid Dynamics (CFD). 
+**Supervisors**: G. Goumas (School of Electrical and Computer Engineering, NTUA) and M. Kavousanakis (School of Chemical Engineering, NTUA)
 
-By addressing fundamental hardware bottlenecks, implementing novel mathematical architectures, and utilizing domain decomposition, this work achieves a **>70% reduction in training time** and a **>65% reduction in GPU memory consumption** compared to this standard [baseline](https://github.com/giorgozzzz/Application-of-Physics-Informed-Neural-Networks-PINNs-in-Transport-Phenomena/).
+This repository contains the complete research, implementation, and benchmarking suite from my diploma thesis focused on **accelerating the training of Physics-Informed Neural Networks (PINNs)** for Computational Fluid Mechanics. 
+
+By addressing fundamental hardware bottlenecks, implementing different mathematical architectures, and utilizing domain decomposition, this work achieves a **>70% reduction in training time** and a **>65% reduction in GPU memory consumption** compared to this standard [baseline](https://github.com/giorgozzzz/Application-of-Physics-Informed-Neural-Networks-PINNs-in-Transport-Phenomena/).
 
 ## 📑 Table of Contents
 1. [Key Results & Performance](#-key-results--performance)
